@@ -1,81 +1,75 @@
 # SDS Blind Test V1
 
-Application web statique de blind test personnel : GitHub Pages pour l’interface, Supabase pour les salles et la synchronisation en direct, et fichiers audio lus depuis l’appareil de l’animateur.
+Blind test personnel en ligne : GitHub Pages sert l’application, Supabase synchronise la partie, et les extraits sont lus dans le lecteur YouTube. Aucun MP3 n’est téléchargé ni stocké.
+
+## Parcours de jeu
+
+1. Sur la tablette, ouvre l’espace animateur avec le PIN `1973`, choisis les décennies et le nombre de chansons, puis crée une salle.
+2. Les joueurs scannent le QR code joueurs et rejoignent avec leur pseudo.
+3. Le téléphone d’arbitre scanne son QR dédié et saisit aussi le PIN `1973`. Son écran montre l’artiste et le titre; la tablette ne les montre pas.
+4. La tablette lance le blind test : une décennie est tirée et un extrait YouTube d’une minute démarre.
+5. Seul le premier buzzer gagne. Le son s’arrête sur la tablette. L’arbitre interroge la personne, coche artiste et/ou titre, puis valide. Chaque élément vaut un point, attribué à la personne qui l’a trouvé.
+6. Après l’arbitrage, cette personne est bloquée 10 secondes de lecture par défaut. La musique reprend et les autres peuvent buzzer. L’arbitre peut révéler la réponse et passer à la chanson suivante.
 
 ## Architecture
 
 ```text
-index.html + styles.css + app.js     Interfaces animateur / projection / téléphone
-src/game-logic.js                    Tirage équilibré et règles locales
-sql/schema.sql                       Tables, RLS et RPC Supabase sécurisés
-tests/                               Vérifications automatisées sans dépendance
-.github/workflows/pages.yml          Déploiement GitHub Pages à chaque push
+index.html + styles.css + app.js     Tablette animateur, arbitre, projection et joueurs
+src/starter-songs.js                 70 liens de départ, 10 par décennie (1960–2020)
+src/game-logic.js                    Tirage aléatoire équilibré et règles locales
+sql/schema.sql                       Tables, RLS et fonctions Supabase protégées
+.github/workflows/pages.yml          Publication GitHub Pages à chaque push
 ```
 
-Les métadonnées des morceaux et les clés de réponse sont enregistrées séparément. Les téléphones et l’écran de projection reçoivent uniquement les identifiants et décennies jusqu’à la révélation. Les mots de passe de salle ne sont jamais stockés en clair. Les fichiers audio ne sont ni téléversés vers GitHub ni vers Supabase.
+La bibliothèque de départ est versionnée dans GitHub. Les liens que tu ajoutes depuis le formulaire de l’application sont enregistrés dans le navigateur de l’animateur. Quand une partie est créée, sa sélection privée est enregistrée dans Supabase pour l’arbitre et la synchronisation du jeu. Les joueurs et l’écran public ne reçoivent que les identifiants de morceaux et décennies avant la révélation.
+
+Le PIN 1973 ouvre les écrans animateur et arbitre. Les actions Supabase sont en plus contrôlées par des jetons secrets propres à la salle, conservés sous forme hachée dans la base.
 
 ## Préparer Supabase
 
 1. Crée un projet Supabase personnel.
 2. Dans **SQL Editor**, colle puis exécute `sql/schema.sql`.
 3. Dans **Project Settings → API**, copie l’URL du projet et la clé publique **anon/publishable**.
-4. Dans **Database → Replication**, vérifie que `sds_rooms`, `sds_players` et `sds_buzzes` sont activées pour Realtime (le script SQL tente aussi de les ajouter à la publication).
-5. Inscris l’URL et la clé publique dans `config.js` avant de publier. Les téléphones et la projection doivent connaître les mêmes réglages pour se connecter.
+4. Dans **Database → Replication**, vérifie que `sds_rooms`, `sds_players` et `sds_buzzes` sont activées pour Realtime (le script tente aussi de les ajouter à la publication).
+5. Inscris l’URL et la clé publique dans `config.js` avant de publier. Si ton projet contient une version précédente, exécute de nouveau le fichier SQL complet pour installer les accès arbitre et les nouvelles règles.
 6. N’utilise jamais la clé `service_role` dans cette application.
 
-La clé anon/publishable est visible par les visiteurs du site : c’est normal pour une application web. Les droits d’écriture passent par les fonctions SQL et les jetons de salle/joueur. Le panneau **Réglages** sert à une surcharge locale pour tester un projet différent.
+La clé anon/publishable est visible par les visiteurs du site : c’est normal pour une application web. Les actions d’écriture passent par les fonctions SQL et les jetons de salle/joueur/arbitre.
 
 ## Déployer sur GitHub Pages
 
-1. Crée un dépôt privé nommé `sds-blind-test` et ajoute les fichiers de ce dossier.
-2. Dans GitHub, ouvre **Settings → Pages**, puis choisis **GitHub Actions** comme source de publication.
+1. Crée un dépôt GitHub pour l’application. Avec GitHub Free, le dépôt doit être public pour utiliser Pages; le site publié sera accessible à toute personne qui connaît son adresse.
+2. Dans **Settings → Pages**, choisis **GitHub Actions** comme source de publication.
 3. Envoie la branche `main` : le workflow `.github/workflows/pages.yml` publie l’application.
-4. Ouvre l’adresse GitHub Pages sur l’ordinateur animateur, configure Supabase dans Réglages, puis prépare une partie.
-5. Affiche la page de projection sur un deuxième écran et scanne le QR code avec les téléphones.
+4. Ouvre l’adresse GitHub Pages sur la tablette animateur et configure Supabase dans **Réglages**.
+5. Les joueurs et l’arbitre scannent chacun le QR correspondant affiché par la tablette.
 
-Le dépôt privé réduit l’exposition du code, mais l’adresse Pages doit être considérée comme accessible à toute personne qui la connaît. L’usage est donc conçu pour des parties personnelles ; le code de salle et les jetons contrôlent les actions de jeu.
+Ne mets pas de clé privée ni de fichiers musicaux dans GitHub.
 
-## Constituer la bibliothèque locale
+## Bibliothèque musicale
 
-Organise les fichiers ainsi, ou sélectionne un dossier parent contenant ces sous-dossiers :
+Le catalogue de départ contient 10 liens par décennie, avec des chansons françaises et internationales. Dans **Préparer le jeu**, tu peux ajouter un lien YouTube avec son artiste, son titre et sa décennie. Ces ajouts personnels restent dans le navigateur qui les a créés; ajoute-les à `src/starter-songs.js` si tu veux les versionner avec l’application dans GitHub.
 
-```text
-Blind-Test-Musique/
-├── 1960/ Artiste - Titre.mp3
-├── 1970/ Artiste - Titre.mp3
-├── 1980/ Artiste - Titre.mp3
-├── 1990/ Artiste - Titre.mp3
-├── 2000/ Artiste - Titre.mp3
-├── 2010/ Artiste - Titre.mp3
-└── 2020/ Artiste - Titre.mp3
-```
-
-Les dossiers et noms sont analysés au moment où l’animateur choisit sa bibliothèque. Les morceaux sont sélectionnés sans doublon et répartis en tours entre les décennies disponibles. L’audio est lu automatiquement depuis un passage aléatoire (sans les 35 dernières secondes) ou depuis le début. Si la page animateur est rechargée, les fichiers locaux doivent être sélectionnés de nouveau.
+Le mode aléatoire choisit une minute du morceau; le mode début commence au début. Le lecteur YouTube reste visible sur l’écran animateur. La disponibilité des vidéos et de leur intégration dépend de YouTube et des réglages de chaque vidéo; une vidéo qui ne se lit pas peut être remplacée avec un autre lien.
 
 ## Règles V1
 
-- Individuel ou équipes, nombre de morceaux et décennies réglables.
-- Buzzer validé par le serveur Supabase ; l’ordre d’insertion côté base détermine la file.
-- L’animateur valide oralement l’artiste et le titre séparément : un point chacun.
-- Une réponse totalement fausse donne une pénalité de 10 secondes par défaut. Elle diminue seulement pendant la lecture musicale.
-- Le délai oral par défaut est de 5 secondes. À l’expiration, le joueur suivant est appelé.
-- Le classement s’actualise et peut être dévoilé progressivement, puis le podium final apparaît à la fin.
+- Mode individuel ou par équipes, nombre de chansons et décennies réglables.
+- Tirage aléatoire sans doublon dans une partie, équilibré entre les décennies sélectionnées.
+- Un seul buzzer prioritaire à la fois; l’ordre du serveur décide en cas de buzz simultanés.
+- L’arbitre valide séparément l’artiste et le titre : un point chacun, même si deux joueurs trouvent les deux éléments.
+- Le blocage après arbitrage est de 10 secondes par défaut et ne diminue que pendant la lecture musicale.
+- Le délai de réponse orale est de 5 secondes par défaut et reste paramétrable.
+- Le classement s’actualise, peut être dévoilé progressivement, puis montre le podium final.
 - La reconnexion d’un joueur réutilise son jeton local et conserve son score.
 
-## Développement et tests
+## Tests et vérifications
 
-Prérequis : navigateur moderne, Node.js 18+ pour les tests. Aucun outil de compilation n’est nécessaire.
+Prérequis : navigateur moderne, Node.js 18+.
 
 ```sh
 npm test
 node --check app.js
 ```
 
-Pour une vérification manuelle, ouvrir l’application depuis un serveur statique, créer une salle Supabase de test, puis joindre deux fenêtres ou téléphones. Vérifier la file de buzz, les validations partielles et complètes, la pénalité avec pause/reprise audio, la reconnexion, le classement, puis une partie en équipes.
-
-## Limites de V1
-
-- Il faut une connexion Internet pour Supabase Realtime et les bibliothèques d’interface chargées depuis CDN.
-- La lecture audio est faite sur le navigateur animateur ; le navigateur doit rester ouvert pendant la partie.
-- Les réponses sont validées par l’animateur à l’oral. Aucune reconnaissance vocale n’est utilisée.
-- Le tirage des décennies est équilibré lors de la préparation de la liste de morceaux, qui est ensuite jouée dans cet ordre.
+Les tests automatisés couvrent le tirage, les 70 morceaux, les règles de buzzer et les contrats de sécurité SQL. Un essai complet Realtime nécessite un projet Supabase configuré.
