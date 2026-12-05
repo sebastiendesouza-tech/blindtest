@@ -4,12 +4,15 @@ Blind test personnel en ligne : GitHub Pages sert l’application, Supabase sync
 
 ## Parcours de jeu
 
-1. Sur la tablette, ouvre l’espace animateur avec le PIN `1973`, choisis les décennies et le nombre de chansons, puis crée une salle.
-2. Les joueurs scannent le QR code joueurs et rejoignent avec leur pseudo.
-3. Le téléphone d’arbitre scanne son QR dédié et saisit aussi le PIN `1973`. Son écran montre l’artiste et le titre; la tablette ne les montre pas.
-4. La tablette lance le blind test : une décennie est tirée et un extrait YouTube d’une minute démarre.
-5. Seul le premier buzzer gagne. Le son s’arrête sur la tablette. L’arbitre interroge la personne, coche artiste et/ou titre, puis valide. Chaque élément vaut un point, attribué à la personne qui l’a trouvé.
-6. Après l’arbitrage, cette personne est bloquée 10 secondes de lecture par défaut. La musique reprend et les autres peuvent buzzer. L’arbitre peut révéler la réponse et passer à la chanson suivante.
+1. Dans **Administrateur**, enregistre les règles et la bibliothèque sur la tablette. Cette page est protégée par le PIN `1973`.
+2. Sur la tablette, ouvre **Animation** avec le PIN `1973`. Elle crée une salle avec les paramètres enregistrés; lance ensuite le jeu depuis l’écran d’animation.
+3. Les joueurs scannent le QR code Joueur : il ouvre directement leur page, sans repasser par l’accueil. Ils saisissent leur pseudo.
+4. Le téléphone d’arbitre scanne son QR dédié et saisit aussi le PIN `1973`. Son écran montre l’artiste et le titre; la tablette ne les montre pas.
+5. La tablette lance le blind test : une décennie est tirée et un extrait YouTube d’une minute démarre.
+6. Seul le premier buzzer gagne. Le son s’arrête sur la tablette. L’arbitre interroge la personne, coche artiste et/ou titre, puis valide. Chaque élément vaut un point, attribué à la personne qui l’a trouvé.
+7. Après l’arbitrage, cette personne est bloquée 10 secondes de lecture par défaut. La musique reprend et les autres peuvent buzzer. L’arbitre peut révéler la réponse et passer à la chanson suivante.
+
+L’accueil propose une page par rôle : **Animation**, **Arbitre**, **Administrateur** et **Joueur**. Les paramètres de jeu sont sauvegardés dans le navigateur de l’administrateur et réutilisés par Animation sur le même appareil.
 
 ## Architecture
 

@@ -5,3 +5,4 @@
 @keyframes wheel-reveal{0%{transform:rotateX(0) scale(1);filter:blur(0)}40%{transform:rotateX(480deg) scale(1.12);filter:blur(2px);color:var(--lime)}100%{transform:rotateX(720deg) scale(1);filter:blur(0)}}
 .wheel-reveal{animation:wheel-reveal 1.15s cubic-bezier(.15,.7,.25,1)}
 .youtube-dock{position:fixed;left:16px;bottom:16px;z-index:30;width:336px;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}#youtubePlayer{width:320px;height:200px}.youtube-dock iframe{display:block;border:0;border-radius:8px}@media(max-width:760px){.youtube-dock{left:10px;bottom:10px;width:min(336px,calc(100vw - 20px))}#youtubePlayer{width:100%;height:200px}}
+.grid.cards.role-grid{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:980px){.grid.cards.role-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:760px){.grid.cards.role-grid{grid-template-columns:1fr}}
