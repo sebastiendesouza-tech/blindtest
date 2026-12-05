@@ -1,12 +1,15 @@
 /* SDS Blind Test — client for the Supabase RPCs in sql/schema.sql */
 import { balancedDraw, clipStartSeconds, parseYouTubeUrl, remainingPenalty } from './src/game-logic.js';
 import { STARTER_SONGS } from './src/starter-songs.js';
+import { parseSupabaseConfig } from './src/config-parser.js';
 const YEARS = ['1960','1970','1980','1990','2000','2010','2020'];
 const $ = (s, root=document) => root.querySelector(s);
 const app = $('#app'), youtubeDock = $('#youtubeDock');
 const state = { client:null, room:null, players:[], queue:[], settings:null, songs:[], selectedFiles:[], role:null, player:null, hostSecret:null, refereeToken:null, subscription:null, tick:null, lastAudioUrl:null, sortReveal:0 };
 const esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function config(){return {url:localStorage.getItem('sds_sb_url')||window.SDS_CONFIG?.supabaseUrl||'',key:localStorage.getItem('sds_sb_key')||window.SDS_CONFIG?.supabaseAnonKey||''}}
+let embeddedConfig=window.SDS_CONFIG||{};
+function config(){return {url:localStorage.getItem('sds_sb_url')||embeddedConfig.supabaseUrl||'',key:localStorage.getItem('sds_sb_key')||embeddedConfig.supabaseAnonKey||''}}
+async function loadEmbeddedConfig(){try{const response=await fetch(new URL('./config.js',import.meta.url),{cache:'no-store'});if(response.ok)embeddedConfig=parseSupabaseConfig(await response.text())}catch(e){console.warn('Configuration Supabase absente; elle peut être ajoutée dans Réglages.',e)}}
 function configured(){const c=config();return Boolean(c.url&&c.key&&window.supabase)}
 function client(){if(!configured())throw Error('Configure d’abord Supabase dans les réglages.');if(!state.client){const c=config();state.client=window.supabase.createClient(c.url,c.key,{auth:{persistSession:false}})}return state.client}
 function toast(m,error=false){const n=document.createElement('div');n.className='toast'+(error?' error':'');n.textContent=m;document.body.append(n);setTimeout(()=>n.remove(),3300)}
@@ -99,4 +102,5 @@ async function boot(){
   }
   home();
 }
+await loadEmbeddedConfig();
 boot();
