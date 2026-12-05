@@ -9,3 +9,6 @@
 .referee-code{display:grid;place-items:center;min-height:84px;padding:12px 20px;border:1px dashed var(--lime);border-radius:14px;color:var(--lime);font:700 32px 'DM Mono',monospace;letter-spacing:.18em}.qr-fallback{display:flex;flex-direction:column;justify-content:center;gap:8px;overflow-wrap:anywhere;font-size:12px;line-height:1.45;color:#111216}.qr-fallback strong{color:#b64928}.qr-fallback a{color:#1e4815}
 
 .role-link{display:block;text-decoration:none;text-align:center}.animation-lobby{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:32px;max-width:900px;margin:0 auto}.animation-lobby .qr{display:block;width:220px;height:220px;object-fit:contain;background:#fff;padding:10px;border-radius:12px}.animation-launch{max-width:420px}.animation-launch h2{font-size:30px}@media(max-width:700px){.animation-lobby{grid-template-columns:1fr;text-align:center}.animation-lobby .qr{margin:12px auto}.animation-launch{margin:auto;width:100%}}
+
+/* Keep the YouTube player active for audio, but never show its video or error panel. */
+.youtube-dock:not(.hidden){left:auto!important;right:0!important;bottom:0!important;width:320px!important;height:200px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;opacity:0!important;pointer-events:none!important;overflow:hidden!important}
