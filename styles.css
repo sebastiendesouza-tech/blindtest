@@ -9,8 +9,12 @@
 
 .role-link{display:block;text-decoration:none;text-align:center}.animation-lobby{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:32px;max-width:900px;margin:0 auto}.animation-lobby .qr{display:block;width:220px;height:220px;object-fit:contain;background:#fff;padding:10px;border-radius:12px}.animation-launch{max-width:420px}.animation-launch h2{font-size:30px}@media(max-width:700px){.animation-lobby{grid-template-columns:1fr;text-align:center}.animation-lobby .qr{margin:12px auto}.animation-launch{margin:auto;width:100%}}
 
-.buzzer--open{background:radial-gradient(circle at 35% 25%,#d6ffb5,#36d36c 48%,#13813d);box-shadow:0 12px 0 #126532,0 28px 70px #0007;color:#071b0d}
-.buzzer--open:active{box-shadow:0 5px 0 #126532}
-.buzzer--locked,.buzzer--locked:disabled{opacity:1;background:radial-gradient(circle at 35% 25%,#ffb2a7,#ed493d 48%,#a91e24);box-shadow:0 12px 0 #76171d,0 28px 70px #0007;color:#fff}
-.buzzer--locked:active{transform:none;box-shadow:0 12px 0 #76171d,0 28px 70px #0007}
+.buzzer--available{background:radial-gradient(circle at 35% 25%,#ffb0a7,#e8443d 48%,#a91e24);box-shadow:0 12px 0 #76171d,0 28px 70px #0007;color:#fff}
+.buzzer--available:active{box-shadow:0 5px 0 #76171d}
+.buzzer--active,.buzzer--active:disabled{opacity:1;background:radial-gradient(circle at 35% 25%,#d6ffb5,#36d36c 48%,#13813d);box-shadow:0 12px 0 #126532,0 28px 70px #0007;color:#071b0d}
+.buzzer--inactive,.buzzer--inactive:disabled{opacity:1;background:radial-gradient(circle at 35% 25%,#d5d5d5,#888 48%,#585858);box-shadow:0 12px 0 #444,0 28px 70px #0007;color:#fff}
+.buzzer--inactive:active,.buzzer--active:active{transform:none}
 .lobby-card{text-align:center}.lobby-card .qr{display:block;width:240px;height:240px;margin:12px auto}.lobby-launch{text-align:center;display:flex;flex-direction:column;justify-content:center}.main-game-card{text-align:center;display:flex;flex-direction:column;justify-content:center;min-height:300px}.answer-player{font-size:34px}.score-controls,.release-controls{justify-content:center;margin-top:18px}.score-controls .button{flex:1;min-width:145px;min-height:64px;font-size:17px}.release-controls .button{flex:1;min-width:150px;min-height:54px}
+
+.round-countdown{font-size:clamp(34px,7vw,72px);font-weight:700;font-variant-numeric:tabular-nums;margin:0 0 16px}
+.buzzer{font-variant-numeric:tabular-nums}
