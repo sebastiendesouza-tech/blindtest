@@ -26,3 +26,9 @@
 .animation-buzzer-face span{max-width:100%;font-weight:900;line-height:1.05;letter-spacing:-.045em;overflow-wrap:anywhere;word-break:normal;text-shadow:0 2px 3px #0006}
 .animation-buzzer.is-active{background:radial-gradient(circle at 34% 25%,#baffad,#49d458 48%,#15953a);border-color:#235d32;box-shadow:0 12px 0 #164527,0 24px 44px #0008;transform:scale(1.015)}
 .animation-buzzer.is-active .animation-buzzer-face{border-color:#efffed99}
+.penalty-setting label{display:flex;align-items:center;gap:10px;color:var(--text);font-size:14px}
+.penalty-setting input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--lime)}
+.player-stats{display:flex;align-items:center;gap:24px}
+.player-stat{text-align:center;min-width:76px}
+.player-rank{font:700 34px 'DM Mono',monospace;color:var(--lime);font-variant-numeric:tabular-nums}
+.player-podium .eyebrow{text-align:left;margin-bottom:8px}
