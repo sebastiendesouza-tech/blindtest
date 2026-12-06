@@ -31,6 +31,7 @@ function joinForm(initialCode=''){state.role='player';shell(`<div style="max-wid
 let refreshRequested=0;
 let refreshApplied=0;
 let deadlineAt=0;
+let cooldownAt=0;
 let buzzPending=false;
 
 function remainingSeconds(){
@@ -42,6 +43,7 @@ function updateCountdown(){
   if(!room)return;
   const seconds=remainingSeconds();
   const answering=room.phase==='answering';
+  const cooldownSeconds=Math.max(0,Math.ceil((cooldownAt-performance.now())/1000));
   const starting=room.phase==='playing'&&seconds>0;
   const timer=$('#roundCountdown');
   if(timer){
@@ -54,16 +56,16 @@ function updateCountdown(){
   const buzzer=$('#buzz');
   if(!buzzer)return;
 
-  const open=room.phase==='playing'&&!starting&&!room.active_player_id&&!(room.artist_found&&room.title_found);
-  const hasTurn=room.phase==='answering'&&room.active_player_id===state.player?.id;
+  const open=room.phase==='playing'&&!starting&&!room.active_player_id&&!(room.artist_found&&room.title_found)&&cooldownSeconds===0;
+  const hasTurn=room.phase==='answering'&&room.active_player_id===state.player?.id&&seconds>0;
   const color=hasTurn||buzzPending?'buzzer--active':open?'buzzer--available':'buzzer--inactive';
   buzzer.disabled=!open||buzzPending;
   buzzer.classList.remove('buzzer--available','buzzer--active','buzzer--inactive');
   buzzer.classList.add(color);
-  const label=answering||starting?seconds+' s':open?'':'En attente';
+  const label=answering&&hasTurn||starting?seconds+' s':cooldownSeconds>0?cooldownSeconds+' s':open?'':'En attente';
   if(buzzer.textContent!==label)buzzer.textContent=label;
   buzzer.setAttribute('aria-label',open?'Appuyer pour répondre':
-    starting?'Déblocage dans '+label:answering?'Temps restant : '+label:'Buzzer verrouillé');
+    starting?'Déblocage dans '+label:hasTurn?'Temps restant : '+label:cooldownSeconds?'Buzzer bloqué '+label:'Buzzer verrouillé');
 }
 
 async function refresh(){
@@ -77,7 +79,10 @@ async function refresh(){
     refreshApplied=request;
     if(!d){await disconnectGame();return}
     const wasPlaying=state.room.phase==='playing';
-    deadlineAt=(sentAt+performance.now())/2+(d.room.answer_remaining_ms??0);
+    const receivedAt=performance.now();
+    deadlineAt=(sentAt+receivedAt)/2+(d.room.answer_remaining_ms??0);
+    const self=d.players?.find(player=>player.id===state.player?.id);
+    cooldownAt=(sentAt+receivedAt)/2+(self?.buzz_blocked_ms??0);
     state.room={...state.room,...d.room};
     state.players=d.players||[];
     state.queue=d.queue||[];
@@ -102,7 +107,7 @@ async function subscribe(){
   let lastPoll=performance.now();
   state.tick=setInterval(()=>{
     updateCountdown();
-    const interval=state.room?.phase==='answering'||remainingSeconds()>0?1000:2500;
+    const interval=state.room?.phase==='answering'||remainingSeconds()>0||Math.ceil((cooldownAt-performance.now())/1000)>0?1000:2500;
     if(performance.now()-lastPoll>=interval){
       lastPoll=performance.now();
       void refresh();
