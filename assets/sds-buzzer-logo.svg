@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">SDS Buzzer</title>
+  <defs>
+    <linearGradient id="button" x1="0" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#ff8376"/>
+      <stop offset="1" stop-color="#d82f35"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="32" cy="53" rx="23" ry="6" fill="#070809" opacity=".55"/>
+  <path d="M11 41h42a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H11a4 4 0 0 1-4-4v-5a4 4 0 0 1 4-4Z" fill="#24272b" stroke="#41464c" stroke-width="2"/>
+  <path d="M17 47h30" stroke="#646b72" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="32" cy="29" r="23" fill="#22262b" stroke="#c9f35a" stroke-width="3"/>
+  <circle cx="32" cy="28" r="18" fill="url(#button)" stroke="#ffb0a7" stroke-opacity=".7" stroke-width="1.5"/>
+  <path d="M19 24a14 14 0 0 1 25-7" fill="none" stroke="url(#shine)" stroke-width="5" stroke-linecap="round"/>
+  <text x="32" y="32.5" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="900" letter-spacing="-.6" fill="#fff">SDS</text>
+</svg>
