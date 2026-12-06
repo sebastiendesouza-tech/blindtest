@@ -132,7 +132,7 @@ async function subscribe(){
     }
   },100);
 }
-async function disconnectGame(showEnded=true){if(!state.room)return;const code=state.room.code;clearInterval(state.tick);state.tick=null;if(state.subscription){await client().removeChannel(state.subscription).catch(()=>{});state.subscription=null}try{for(const prefix of ['sds_player_','sds_ref_','sds_host_'])localStorage.removeItem(prefix+code)}catch{}state.room=null;state.players=[];state.queue=[];state.player=null;state.hostSecret=null;state.refereeToken=null;state.role=null;history.replaceState({},'',roleHref('animation'));if(showEnded)shell(`<section class="card" style="max-width:560px;margin:55px auto;text-align:center"><h1>Partie terminée</h1></section>`)}
+async function disconnectGame(showEnded=true){if(!state.room)return;const code=state.room.code,wasPlayer=state.role==='player';clearInterval(state.tick);state.tick=null;if(state.subscription){await client().removeChannel(state.subscription).catch(()=>{});state.subscription=null}try{for(const prefix of ['sds_player_','sds_ref_','sds_host_'])localStorage.removeItem(prefix+code)}catch{}state.room=null;state.players=[];state.queue=[];state.player=null;state.hostSecret=null;state.refereeToken=null;state.role=showEnded&&wasPlayer?'player':null;history.replaceState({},'',roleHref('animation'));if(showEnded)shell(`<section class="card" style="max-width:560px;margin:55px auto;text-align:center"><h1>Partie terminée</h1></section>`)}
 function renderCurrent(){if(state.role==='ref')refereeView();if(state.role==='player')playerView()}
 async function hostAction(action,payload={}){return rpc('sds_host_action',{p_code:state.room.code,p_host_token:state.role==='ref'||state.role==='screen'?state.refereeToken:state.hostSecret,p_action:action,p_payload:payload})}
 function board(){const standings=state.players.reduce((a,p)=>{const key=state.room?.settings?.mode==='teams'?(p.team||'Sans équipe'):p.nickname;(a[key]??={name:key,score:0,count:0}).score+=p.score||0;a[key].count++;return a},{});return Object.values(standings).sort((a,b)=>b.score-a.score)}
@@ -149,13 +149,45 @@ function animationBuzzer(active){
 }
 function refereeView(){
   if(!state.room)return;
-  const phase=state.room.phase||'lobby',active=state.players.find(p=>p.id===state.room.active_player_id),room=state.room;
+  const phase=state.room.phase||'lobby';
+  const active=state.players.find(p=>p.id===state.room.active_player_id);
+  const room=state.room;
   const artistFound=Boolean(room.artist_found),titleFound=Boolean(room.title_found),judged=phase==='judged';
-  shell(`<div class="screen-header"><h1 style="font-size:34px">Animation / arbitre</h1><span class="badge">${state.players.length} joueur${state.players.length===1?'':'s'}</span></div>${phase==='finished'?`<section class="card">${finalBoard()}</section>`:phase==='lobby'?`<div class="two"><section class="card lobby-card">${qrMarkup()}<p>Scannez pour rejoindre</p></section><section class="card lobby-launch"><div class="phone-score">${state.players.length}</div><p>joueur${state.players.length===1?'':'s'}</p><button class="button full" id="startGame" ${state.players.length?'':'disabled'}>Lancer le jeu</button></section></div>`:`<div class="two"><section class="card main-game-card"><div class="timer round-countdown" id="roundCountdown" role="timer" aria-live="off" hidden></div>${active?`<h2 class="answer-player">${esc(active.nickname)}</h2><div class="row score-controls"><button class="button" data-award="artist" ${artistFound?'disabled':''}>Artiste +1</button><button class="button" data-award="title" ${titleFound?'disabled':''}>Titre +1</button><button class="button" data-award="both" ${artistFound||titleFound?'disabled':''}>Les deux +3</button><button class="button secondary" data-award="none">Pas de réponse</button></div>`:''}${judged?`<div class="row release-controls"><button class="button" id="continueSong" ${artistFound&&titleFound?'disabled':''}>On continue la chanson</button><button class="button secondary" id="refNext" ${remainingSeconds()>0?'disabled':''}>Chanson suivante</button><button class="button secondary small" id="undoRefAnswer">Corriger</button></div>`:(phase==='playing'||phase==='answering')?`<div class="row release-controls"><button class="button secondary" id="refNext" ${remainingSeconds()>0?'disabled':''}>Chanson suivante</button></div>`:''}</section><section class="card referee-side">${animationBuzzer(active)}<div class="divider"></div><h2>Classement</h2><table class="table"><tbody>${scoresTable()}</tbody></table></section></div>`);
+  const header=`<div class="screen-header"><h1 style="font-size:34px">Animation / arbitre</h1><span class="badge">${state.players.length} joueur${state.players.length===1?'':'s'}</span></div>`;
+  let body='';
+  if(phase==='finished'){
+    body=`<section class="card">${finalBoard()}</section>`;
+  }else if(phase==='lobby'){
+    body=`<div class="two"><section class="card lobby-card">${qrMarkup()}<p>Scannez pour rejoindre</p></section><section class="card lobby-launch"><div class="phone-score">${state.players.length}</div><p>joueur${state.players.length===1?'':'s'}</p><button class="button full" id="startGame" ${state.players.length?'':'disabled'}>Lancer le jeu</button></section></div>`;
+  }else{
+    let answerControls='';
+    if(active)answerControls=`<h2 class="answer-player">${esc(active.nickname)}</h2><div class="row score-controls"><button class="button" data-award="artist" ${artistFound?'disabled':''}>Artiste +1</button><button class="button" data-award="title" ${titleFound?'disabled':''}>Titre +1</button><button class="button" data-award="both" ${artistFound||titleFound?'disabled':''}>Les deux +3</button><button class="button secondary" data-award="none">Pas de réponse</button></div>`;
+    let releaseControls='';
+    if(judged)releaseControls=`<div class="row release-controls"><button class="button" id="continueSong" ${artistFound&&titleFound?'disabled':''}>On continue la chanson</button><button class="button secondary" id="refNext" ${remainingSeconds()>0?'disabled':''}>Chanson suivante</button><button class="button secondary small" id="undoRefAnswer">Corriger</button></div>`;
+    else if(phase==='playing'||phase==='answering')releaseControls=`<div class="row release-controls"><button class="button secondary" id="refNext" ${remainingSeconds()>0?'disabled':''}>Chanson suivante</button></div>`;
+    body=`<div class="two"><section class="card main-game-card"><div class="timer round-countdown" id="roundCountdown" role="timer" aria-live="off" hidden></div>${answerControls}${releaseControls}</section><section class="card referee-side">${animationBuzzer(active)}<div class="divider"></div><h2>Classement</h2><table class="table"><tbody>${scoresTable()}</tbody></table></section></div>`;
+  }
+  shell(header+body);
   if(phase==='lobby')makeQR();
   updateCountdown();
-  const endButton=document.createElement('button');endButton.id='endGame';endButton.className='button danger';endButton.style.marginTop='16px';endButton.textContent='Fin de partie';$('.app-shell').append(endButton);
-  endButton.onclick=async()=>{if(!window.confirm('Terminer la partie, effacer ses données et déconnecter tout le monde ?'))return;try{clearInterval(state.tick);state.tick=null;if(state.subscription){await client().removeChannel(state.subscription).catch(()=>{});state.subscription=null}await rpc('sds_referee_end',{p_code:room.code,p_pin:state.refereeToken});const settings=await rpc('sds_get_defaults');await disconnectGame(false);await createRoom(settings);toast('Partie terminée')}catch(e){if(state.room&&!state.subscription)await subscribe().catch(()=>{});toast(e.message||'Impossible de terminer la partie.',true)}};
+  const endButton=document.createElement('button');
+  endButton.id='endGame';endButton.className='button danger';endButton.style.marginTop='16px';endButton.textContent='Fin de partie';
+  $('.app-shell').append(endButton);
+  endButton.onclick=async()=>{
+    if(!window.confirm('Terminer la partie, effacer ses données et déconnecter tout le monde ?'))return;
+    try{
+      clearInterval(state.tick);state.tick=null;
+      if(state.subscription){await client().removeChannel(state.subscription).catch(()=>{});state.subscription=null}
+      await rpc('sds_referee_end',{p_code:room.code,p_pin:state.refereeToken});
+      const settings=await rpc('sds_get_defaults');
+      await disconnectGame(false);
+      await createRoom(settings);
+      toast('Partie terminée');
+    }catch(e){
+      if(state.room&&!state.subscription)await subscribe().catch(()=>{});
+      toast(e.message||'Impossible de terminer la partie.',true);
+    }
+  };
   $('#startGame')?.addEventListener('click',async()=>{try{await rpc('sds_referee_start',{p_code:room.code,p_pin:state.refereeToken});await nextRound()}catch(e){toast(e.message,true)}});
   document.querySelectorAll('[data-award]').forEach(button=>button.addEventListener('click',async()=>{const choice=button.dataset.award;try{await hostAction('answer',{player_id:room.active_player_id,artist_correct:choice==='artist'||choice==='both',title_correct:choice==='title'||choice==='both'});await refresh()}catch(e){toast(e.message,true)}}));
   $('#continueSong')?.addEventListener('click',async()=>{try{await hostAction('continue_round');await refresh()}catch(e){toast(e.message,true)}});
