@@ -179,7 +179,7 @@ function refereeView(){
       if(!titleFound) buttons.push('<button class="button" data-award="title">Titre +1</button>');
       if(!artistFound && !titleFound) buttons.push('<button class="button" data-award="both">Les deux +3</button>');
       const penalty=room.settings.wrong_answer_penalty_enabled ? ` (−${formatScore(room.settings.wrong_answer_penalty)})` : '';
-      buttons.push(`<button class="button secondary" data-award="none">Pas de réponse${penalty}</button>`);
+      buttons.push(`<button class="button secondary" data-award="none">Pas ou mauvaise réponse${penalty}</button>`);
       answerControls=`<h2 class="answer-player">${esc(active.nickname)}</h2><div class="row score-controls">${buttons.join('')}</div>`;
     }
     let releaseControls='';
