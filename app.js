@@ -173,7 +173,15 @@ function refereeView(){
     body=`<div class="two"><section class="card lobby-card">${qrMarkup()}<p>Scannez pour rejoindre</p></section><section class="card lobby-launch"><div class="phone-score">${state.players.length}</div><p>joueur${state.players.length===1?'':'s'}</p><button class="button full" id="startGame" ${state.players.length?'':'disabled'}>Lancer le jeu</button></section></div>`;
   }else{
     let answerControls='';
-    if(active)answerControls=`<h2 class="answer-player">${esc(active.nickname)}</h2><div class="row score-controls"><button class="button" data-award="artist" ${artistFound?'disabled':''}>Artiste +1</button><button class="button" data-award="title" ${titleFound?'disabled':''}>Titre +1</button><button class="button" data-award="both" ${artistFound||titleFound?'disabled':''}>Les deux +3</button><button class="button secondary" data-award="none">${room.settings.wrong_answer_penalty_enabled?`Pas de réponse (−${formatScore(room.settings.wrong_answer_penalty)})`:'Pas de réponse'}</button></div>`;
+    if(active && !(artistFound && titleFound)){
+      const buttons=[];
+      if(!artistFound) buttons.push('<button class="button" data-award="artist">Interprète +1</button>');
+      if(!titleFound) buttons.push('<button class="button" data-award="title">Titre +1</button>');
+      if(!artistFound && !titleFound) buttons.push('<button class="button" data-award="both">Les deux +3</button>');
+      const penalty=room.settings.wrong_answer_penalty_enabled ? ` (−${formatScore(room.settings.wrong_answer_penalty)})` : '';
+      buttons.push(`<button class="button secondary" data-award="none">Pas de réponse${penalty}</button>`);
+      answerControls=`<h2 class="answer-player">${esc(active.nickname)}</h2><div class="row score-controls">${buttons.join('')}</div>`;
+    }
     let releaseControls='';
     if(judged && artistFound && titleFound){
       releaseControls='<div class="row release-controls"><button class="button" id="refNext">Chanson suivante</button></div>';
