@@ -14,7 +14,7 @@ function pinGate(title,proceed){shell(`<div style="max-width:420px;margin:70px a
 function shell(content){const brand=state.role==='player'?`<div class="brand"><img class="brandmark" src="${location.origin+siteBasePath()}assets/sds-buzzer-logo.svg" alt=""><span>Blind Test</span></div>`:`<a class="brand" href="${location.origin+siteBasePath()}" aria-label="Retour à l’accueil"><img class="brandmark" src="${location.origin+siteBasePath()}assets/sds-buzzer-logo.svg" alt=""><span>Blind Test</span></a>`;app.innerHTML=`<div class="app-shell"><header class="topbar">${brand}${state.role&&state.role!=='player'?`<a class="button secondary small home-link" href="${location.origin+siteBasePath()}">Accueil</a>`:''}</header>${content}</div>`}
 function siteBasePath(){return location.pathname.replace(/(?:joueur|animation|administrateur)\/?$/,'').replace(/(?<!\/)$/, '/')}
 function roleHref(role){return location.origin+siteBasePath()+role+'/'}
-function home(){state.role=null;shell(`<h1>Blind Test</h1><div class="grid cards role-grid"><a class="button role-link" href="${roleHref('animation')}">Animation / arbitre</a><a class="button secondary role-link" href="${roleHref('joueur')}">Joueur</a><a class="button secondary role-link" href="${roleHref('administrateur')}">Réglages</a></div>`);}
+function home(){state.role=null;shell(`<h1>Blind Test</h1><div class="grid cards role-grid"><a class="button role-link" href="${roleHref('animation')}">Animation</a><a class="button secondary role-link" href="${roleHref('joueur')}">Joueur</a><a class="button secondary role-link" href="${roleHref('administrateur')}">Réglages</a></div>`);}
 async function adminPage(){
   state.role='admin';
   let settings;
@@ -22,7 +22,7 @@ async function adminPage(){
   shell(`<div class="screen-header"><div><h1 style="font-size:40px">Réglages</h1></div></div><section class="card" style="max-width:720px"><div class="field"><label>Mode</label><select id="mode"><option value="individual" ${settings.mode==='individual'?'selected':''}>Individuel</option><option value="teams" ${settings.mode==='teams'?'selected':''}>Équipes</option></select></div><div class="field"><label>Temps de réponse (secondes)</label><input id="answerSeconds" type="number" min="1" max="30" step="1" value="${Number(settings.answer_seconds)||20}"></div><div class="field"><label>Temps de pénalité après « On continue la chanson » (secondes)</label><input id="penaltySeconds" type="number" min="1" max="60" step="1" value="${Number(settings.penalty_seconds)||10}"></div><div class="field penalty-setting"><label><input id="wrongAnswerPenaltyEnabled" type="checkbox" ${settings.wrong_answer_penalty_enabled?'checked':''}> Retirer des points si la réponse est fausse</label></div><div class="field"><label>Points retirés par mauvaise réponse</label><input id="wrongAnswerPenalty" type="number" min="0.01" max="10" step="0.1" value="${Number(settings.wrong_answer_penalty)||0.5}"></div><div class="field"><label>Noms des équipes (séparés par une virgule)</label><input id="teams" value="${esc((settings.teams||[]).join(', '))}"></div><button class="button full" id="saveGameSettings">Enregistrer</button></section>`);
   $('#saveGameSettings').onclick=async()=>{try{const values=roomSettings();if(values.mode==='teams'&&values.teams.length<2)throw Error('Indique au moins deux équipes.');await rpc('sds_save_defaults',{p_pin:state.adminPin,p_settings:values});toast('Réglages enregistrés.')}catch(e){toast(e.message||'Enregistrement impossible.',true)}}
 }
-async function animationPage(){pinGate('Animation / arbitre',async()=>{unlockAudio();try{const active=await rpc('sds_current_room',{p_pin:state.adminPin});if(active?.code){await connectReferee(state.adminPin);return}const settings=await rpc('sds_get_defaults');await createRoom(settings)}catch(e){toast(e.message||'Impossible d’ouvrir le jeu.',true)}})}
+async function animationPage(){pinGate('Animation',async()=>{unlockAudio();try{const active=await rpc('sds_current_room',{p_pin:state.adminPin});if(active?.code){await connectReferee(state.adminPin);return}const settings=await rpc('sds_get_defaults');await createRoom(settings)}catch(e){toast(e.message||'Impossible d’ouvrir le jeu.',true)}})}
 
 async function rpc(name,args){const {data,error}=await client().rpc(name,args);if(error)throw error;return data}
 function roomSettings(){return {mode:$('#mode').value,answer_seconds:Number($('#answerSeconds').value),penalty_seconds:Number($('#penaltySeconds').value),wrong_answer_penalty_enabled:$('#wrongAnswerPenaltyEnabled').checked,wrong_answer_penalty:Number($('#wrongAnswerPenalty').value),teams:$('#mode').value==='teams'?$('#teams').value.split(',').map(s=>s.trim()).filter(Boolean):[]}}
@@ -165,12 +165,12 @@ function refereeView(){
   const room=state.room;
   const artistFound=Boolean(room.artist_found),titleFound=Boolean(room.title_found),judged=phase==='judged';
   const songLabel=room.song_number>0 ? `<span class="badge">Chanson n° ${Number(room.song_number)}</span>` : '';
-  const header=`<div class="screen-header"><h1 style="font-size:34px">Animation / arbitre</h1>${songLabel}<span class="badge">${state.players.length} joueur${state.players.length===1?'':'s'}</span></div>`;
+  const header=`<div class="screen-header"><h1 style="font-size:34px">Animation</h1>${songLabel}<span class="badge">${state.players.length} joueur${state.players.length===1?'':'s'}</span></div>`;
   let body='';
   if(phase==='finished'){
     body=`<section class="card">${tabletPodium()}</section>`;
   }else if(phase==='lobby'){
-    body=`<div class="two"><section class="card lobby-card">${qrMarkup()}<p>Scannez pour rejoindre</p></section><section class="card lobby-launch"><div class="phone-score">${state.players.length}</div><p>joueur${state.players.length===1?'':'s'}</p><button class="button full" id="startGame" ${state.players.length?'':'disabled'}>Lancer le jeu</button></section></div>`;
+    body=`<div class="two"><section class="card lobby-card">${qrMarkup()}<p>Scannez pour rejoindre</p></section><section class="card lobby-launch"><button class="button full" id="startGame" ${state.players.length?'':'disabled'}>Lancer le jeu</button></section></div>`;
   }else{
     let answerControls='';
     if(active && !(artistFound && titleFound)){
