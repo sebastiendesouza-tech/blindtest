@@ -137,7 +137,7 @@ function renderCurrent(){if(state.role==='ref')refereeView();if(state.role==='pl
 async function hostAction(action,payload={}){return rpc('sds_host_action',{p_code:state.room.code,p_host_token:state.role==='ref'||state.role==='screen'?state.refereeToken:state.hostSecret,p_action:action,p_payload:payload})}
 function board(){const standings=state.players.reduce((a,p)=>{const key=state.room?.settings?.mode==='teams'?(p.team||'Sans équipe'):p.nickname;(a[key]??={name:key,score:0,count:0}).score+=p.score||0;a[key].count++;return a},{});return Object.values(standings).sort((a,b)=>b.score-a.score)}
 function formatScore(value){return new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2}).format(Number(value)||0)}
-function playerRank(player){const standings=board();if(!standings.some(entry=>entry.score!==0))return 0;const key=state.room?.settings?.mode==='teams'?(player.team||'Sans équipe'):player.nickname;const index=standings.findIndex(entry=>entry.name===key);return index<0?0:index+1}
+function playerRank(player){const standings=board();const key=state.room?.settings?.mode==='teams'?(player.team||'Sans équipe'):player.nickname;const entry=standings.find(row=>row.name===key);return entry?.score?1+standings.filter(row=>row.score>entry.score).length:0}
 function scoresTable(limit=99){return board().slice(0,limit).map((p,i)=>`<tr><td><span class="rank">${String(i+1).padStart(2,'0')}</span>${esc(p.name)}</td><td>${formatScore(p.score)}</td></tr>`).join('')||'<tr><td class="muted" colspan="2">En attente des joueurs…</td></tr>'}
 function roomUrl(){return `${roleHref('joueur')}?code=${encodeURIComponent(state.room.code)}`}
 function qrMarkup(){return `<canvas class="qr" id="qr"></canvas>`}
@@ -235,7 +235,7 @@ function playerView(){
   const phase=state.room.phase;
   const standing=playerRank(me);
   const rankLabel=standing===1?'1er':standing?`${standing}e`:'—';
-  shell(`<div class="screen-header"><div><div class="eyebrow">${esc(me.team||'Joueur')}</div><h1 style="font-size:38px">${esc(me.nickname)}</h1></div><div class="player-stats"><div class="player-stat"><div class="eyebrow">Score</div><div class="phone-score">${formatScore(me.score)}<span style="font-size:15px;color:var(--muted)"> pts</span></div></div><div class="player-stat"><div class="eyebrow">Classement</div><div class="player-rank">${rankLabel}</div></div></div></div><section class="card" style="text-align:center">${phase==='finished'?`<div class="eyebrow">Partie terminée</div>`:phase==='lobby'?'':`<div class="buzzer-wrap"><button id="buzz" class="buzzer buzzer--inactive" aria-label="Buzzer verrouillé" disabled></button></div>`}</section>`);
+  shell(`<div class="screen-header"><div><div class="eyebrow">${esc(me.team||'Joueur')}</div><h1 style="font-size:38px">${esc(me.nickname)}</h1></div><div class="player-stats"><div class="player-stat"><div class="eyebrow">Score</div><div class="phone-score">${formatScore(me.score)}<span style="font-size:15px;color:var(--muted)"> pts</span></div></div><div class="player-stat"><div class="eyebrow">Rang</div><div class="player-rank">${rankLabel}</div></div></div></div><section class="card" style="text-align:center">${phase==='finished'?`<div class="eyebrow">Partie terminée</div>`:phase==='lobby'?'':`<div class="buzzer-wrap"><button id="buzz" class="buzzer buzzer--inactive" aria-label="Buzzer verrouillé" disabled></button></div>`}</section>`);
   updateCountdown();
   $('#buzz')?.addEventListener('click',async()=>{
     buzzSound();
