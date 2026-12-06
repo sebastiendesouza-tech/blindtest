@@ -19,7 +19,7 @@ async function adminPage(){
   state.role='admin';
   let settings;
   try{settings=await rpc('sds_get_defaults')}catch(e){shell(`<section class="card"><h1>Réglages indisponibles</h1><p class="muted">${esc(e.message||'Vérifie la connexion Supabase.')}</p></section>`);return}
-  shell(`<div class="screen-header"><div><h1 style="font-size:40px">Réglages</h1></div></div><section class="card" style="max-width:720px"><div class="field"><label>Mode</label><select id="mode"><option value="individual" ${settings.mode==='individual'?'selected':''}>Individuel</option><option value="teams" ${settings.mode==='teams'?'selected':''}>Équipes</option></select></div><div class="field"><label>Temps de réponse (secondes)</label><input id="answerSeconds" type="number" min="1" max="30" step="1" value="${Number(settings.answer_seconds)||20}"></div><div class="field"><label>Temps de pénalité après « Chanson suivante » (secondes)</label><input id="penaltySeconds" type="number" min="1" max="60" step="1" value="${Number(settings.penalty_seconds)||10}"></div><div class="field penalty-setting"><label><input id="wrongAnswerPenaltyEnabled" type="checkbox" ${settings.wrong_answer_penalty_enabled?'checked':''}> Retirer des points si la réponse est fausse</label></div><div class="field"><label>Points retirés par mauvaise réponse</label><input id="wrongAnswerPenalty" type="number" min="0.01" max="10" step="0.1" value="${Number(settings.wrong_answer_penalty)||0.5}"></div><div class="field"><label>Noms des équipes (séparés par une virgule)</label><input id="teams" value="${esc((settings.teams||[]).join(', '))}"></div><button class="button full" id="saveGameSettings">Enregistrer</button></section>`);
+  shell(`<div class="screen-header"><div><h1 style="font-size:40px">Réglages</h1></div></div><section class="card" style="max-width:720px"><div class="field"><label>Mode</label><select id="mode"><option value="individual" ${settings.mode==='individual'?'selected':''}>Individuel</option><option value="teams" ${settings.mode==='teams'?'selected':''}>Équipes</option></select></div><div class="field"><label>Temps de réponse (secondes)</label><input id="answerSeconds" type="number" min="1" max="30" step="1" value="${Number(settings.answer_seconds)||20}"></div><div class="field"><label>Temps de pénalité après « On continue la chanson » (secondes)</label><input id="penaltySeconds" type="number" min="1" max="60" step="1" value="${Number(settings.penalty_seconds)||10}"></div><div class="field penalty-setting"><label><input id="wrongAnswerPenaltyEnabled" type="checkbox" ${settings.wrong_answer_penalty_enabled?'checked':''}> Retirer des points si la réponse est fausse</label></div><div class="field"><label>Points retirés par mauvaise réponse</label><input id="wrongAnswerPenalty" type="number" min="0.01" max="10" step="0.1" value="${Number(settings.wrong_answer_penalty)||0.5}"></div><div class="field"><label>Noms des équipes (séparés par une virgule)</label><input id="teams" value="${esc((settings.teams||[]).join(', '))}"></div><button class="button full" id="saveGameSettings">Enregistrer</button></section>`);
   $('#saveGameSettings').onclick=async()=>{try{const values=roomSettings();if(values.mode==='teams'&&values.teams.length<2)throw Error('Indique au moins deux équipes.');await rpc('sds_save_defaults',{p_pin:state.adminPin,p_settings:values});toast('Réglages enregistrés.')}catch(e){toast(e.message||'Enregistrement impossible.',true)}}
 }
 async function animationPage(){pinGate('Animation / arbitre',async()=>{unlockAudio();try{const active=await rpc('sds_current_room',{p_pin:state.adminPin});if(active?.code){await connectReferee(state.adminPin);return}const settings=await rpc('sds_get_defaults');await createRoom(settings)}catch(e){toast(e.message||'Impossible d’ouvrir le jeu.',true)}})}
@@ -137,8 +137,17 @@ function renderCurrent(){if(state.role==='ref')refereeView();if(state.role==='pl
 async function hostAction(action,payload={}){return rpc('sds_host_action',{p_code:state.room.code,p_host_token:state.role==='ref'||state.role==='screen'?state.refereeToken:state.hostSecret,p_action:action,p_payload:payload})}
 function board(){const standings=state.players.reduce((a,p)=>{const key=state.room?.settings?.mode==='teams'?(p.team||'Sans équipe'):p.nickname;(a[key]??={name:key,score:0,count:0}).score+=p.score||0;a[key].count++;return a},{});return Object.values(standings).sort((a,b)=>b.score-a.score)}
 function formatScore(value){return new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2}).format(Number(value)||0)}
-function playerRank(player){const standings=board();const key=state.room?.settings?.mode==='teams'?(player.team||'Sans équipe'):player.nickname;const entry=standings.find(row=>row.name===key);return entry?.score?1+standings.filter(row=>row.score>entry.score).length:0}
-function scoresTable(limit=99){return board().slice(0,limit).map((p,i)=>`<tr><td><span class="rank">${String(i+1).padStart(2,'0')}</span>${esc(p.name)}</td><td>${formatScore(p.score)}</td></tr>`).join('')||'<tr><td class="muted" colspan="2">En attente des joueurs…</td></tr>'}
+function playerRank(player){const standings=board();const key=state.room?.settings?.mode==='teams'?(player.team||'Sans équipe'):player.nickname;const entry=standings.find(row=>row.name===key);return entry?.score?1+standings.filter(row=>row.score!==0 && row.score>entry.score).length:0}
+function tabletPodium(){
+  const ranked=board().filter(entry=>entry.score!==0);
+  const rows=['1er','2nd','3ème'].map((label,index)=>{
+    const score=ranked[index]?.score;
+    const names=score!==undefined && (index===0 || ranked[index-1].score!==score)
+      ? ranked.filter(entry=>entry.score===score).map(entry=>esc(entry.name)).join(', ') : '';
+    return `<tr><th scope="row">${label}</th><td>${names||'—'}</td><td>${names?formatScore(score):'—'}</td></tr>`;
+  });
+  return `<h2>Classement</h2><table class="table"><tbody>${rows.join('')}</tbody></table>`;
+}
 function roomUrl(){return `${roleHref('joueur')}?code=${encodeURIComponent(state.room.code)}`}
 function qrMarkup(){return `<canvas class="qr" id="qr"></canvas>`}
 function showQrFallback(canvas){const box=document.createElement('div');box.className='qr qr-fallback';box.textContent='QR indisponible';canvas.replaceWith(box)}
@@ -158,7 +167,7 @@ function refereeView(){
   const header=`<div class="screen-header"><h1 style="font-size:34px">Animation / arbitre</h1><span class="badge">${state.players.length} joueur${state.players.length===1?'':'s'}</span></div>`;
   let body='';
   if(phase==='finished'){
-    body=`<section class="card">${finalBoard()}</section>`;
+    body=`<section class="card">${tabletPodium()}</section>`;
   }else if(phase==='lobby'){
     body=`<div class="two"><section class="card lobby-card">${qrMarkup()}<p>Scannez pour rejoindre</p></section><section class="card lobby-launch"><div class="phone-score">${state.players.length}</div><p>joueur${state.players.length===1?'':'s'}</p><button class="button full" id="startGame" ${state.players.length?'':'disabled'}>Lancer le jeu</button></section></div>`;
   }else{
@@ -167,7 +176,7 @@ function refereeView(){
     let releaseControls='';
     if(judged)releaseControls=`<div class="row release-controls"><button class="button" id="continueSong" ${artistFound&&titleFound?'disabled':''}>On continue la chanson</button><button class="button secondary" id="refNext" ${remainingSeconds()>0?'disabled':''}>Chanson suivante</button><button class="button secondary small" id="undoRefAnswer">Corriger</button></div>`;
     else if(phase==='playing'||phase==='answering')releaseControls=`<div class="row release-controls"><button class="button secondary" id="refNext" ${remainingSeconds()>0?'disabled':''}>Chanson suivante</button></div>`;
-    body=`<div class="two"><section class="card main-game-card"><div class="timer round-countdown" id="roundCountdown" role="timer" aria-live="off" hidden></div>${answerControls}${releaseControls}</section><section class="card referee-side">${animationBuzzer(active)}<div class="divider"></div><h2>Classement</h2><table class="table"><tbody>${scoresTable()}</tbody></table></section></div>`;
+    body=`<div class="two"><section class="card main-game-card"><div class="timer round-countdown" id="roundCountdown" role="timer" aria-live="off" hidden></div>${answerControls}${releaseControls}</section><section class="card referee-side">${animationBuzzer(active)}<div class="divider"></div>${tabletPodium()}</section></div>`;
   }
   shell(header+body);
   if(phase==='lobby')makeQR();
@@ -197,7 +206,6 @@ function refereeView(){
   $('#undoRefAnswer')?.addEventListener('click',()=>hostAction('undo_last_answer').catch(e=>toast(e.message,true)));
 }
 async function connectReferee(pin){state.role='ref';state.refereeToken=pin;const active=await rpc('sds_current_room',{p_pin:pin});if(!active?.code){const settings=await rpc('sds_get_defaults');await createRoom(settings);return}const code=active.code,found=await rpc('sds_get_room',{p_code:code});if(!found)throw Error('Jeu introuvable.');state.room={code,...found};history.replaceState({},'',`${roleHref('animation')}?code=${code}`);await subscribe()}
-function finalBoard(){const list=board(),places=[list[1],list[0],list[2]];return `<div class="podium">${places.map((p,i)=>`<div class="podium-place ${i===1?'first':''}"><div class="confetti">${i===1?'🏆':i===0?'🥈':'🥉'}</div><div class="podium-num">${i===1?'1':i===0?'2':'3'}</div><strong>${esc(p?.name||'—')}</strong><div class="muted">${formatScore(p?.score||0)} points</div></div>`).join('')}</div><div style="max-width:650px;margin:auto"><table class="table"><thead><tr><th>Classement</th><th>Points</th></tr></thead><tbody>${list.map((p,i)=>`<tr><td><span class="rank">${String(i+1).padStart(2,'0')}</span>${esc(p.name)}</td><td>${formatScore(p.score)}</td></tr>`).join('')}</tbody></table></div>`}
 let audioContext;
 function unlockAudio(){
   const Audio=window.AudioContext||window.webkitAudioContext;
