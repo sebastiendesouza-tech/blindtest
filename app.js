@@ -164,7 +164,8 @@ function refereeView(){
   const active=state.players.find(p=>p.id===state.room.active_player_id);
   const room=state.room;
   const artistFound=Boolean(room.artist_found),titleFound=Boolean(room.title_found),judged=phase==='judged';
-  const header=`<div class="screen-header"><h1 style="font-size:34px">Animation / arbitre</h1><span class="badge">${state.players.length} joueur${state.players.length===1?'':'s'}</span></div>`;
+  const songLabel=room.song_number>0 ? `<span class="badge">Chanson n° ${Number(room.song_number)}</span>` : '';
+  const header=`<div class="screen-header"><h1 style="font-size:34px">Animation / arbitre</h1>${songLabel}<span class="badge">${state.players.length} joueur${state.players.length===1?'':'s'}</span></div>`;
   let body='';
   if(phase==='finished'){
     body=`<section class="card">${tabletPodium()}</section>`;
@@ -174,7 +175,9 @@ function refereeView(){
     let answerControls='';
     if(active)answerControls=`<h2 class="answer-player">${esc(active.nickname)}</h2><div class="row score-controls"><button class="button" data-award="artist" ${artistFound?'disabled':''}>Artiste +1</button><button class="button" data-award="title" ${titleFound?'disabled':''}>Titre +1</button><button class="button" data-award="both" ${artistFound||titleFound?'disabled':''}>Les deux +3</button><button class="button secondary" data-award="none">${room.settings.wrong_answer_penalty_enabled?`Pas de réponse (−${formatScore(room.settings.wrong_answer_penalty)})`:'Pas de réponse'}</button></div>`;
     let releaseControls='';
-    if(judged)releaseControls=`<div class="row release-controls"><button class="button" id="continueSong" ${artistFound&&titleFound?'disabled':''}>On continue la chanson</button><button class="button secondary" id="refNext" ${remainingSeconds()>0?'disabled':''}>Chanson suivante</button><button class="button secondary small" id="undoRefAnswer">Corriger</button></div>`;
+    if(judged && artistFound && titleFound){
+      releaseControls='<div class="row release-controls"><button class="button" id="refNext">Chanson suivante</button></div>';
+    }else if(judged)releaseControls=`<div class="row release-controls"><button class="button" id="continueSong">On continue la chanson</button><button class="button secondary" id="refNext" ${remainingSeconds()>0?'disabled':''}>Chanson suivante</button><button class="button secondary small" id="undoRefAnswer">Corriger</button></div>`;
     else if(phase==='playing'||phase==='answering')releaseControls=`<div class="row release-controls"><button class="button secondary" id="refNext" ${remainingSeconds()>0?'disabled':''}>Chanson suivante</button></div>`;
     body=`<div class="two"><section class="card main-game-card"><div class="timer round-countdown" id="roundCountdown" role="timer" aria-live="off" hidden></div>${answerControls}${releaseControls}</section><section class="card referee-side">${animationBuzzer(active)}<div class="divider"></div>${tabletPodium()}</section></div>`;
   }
