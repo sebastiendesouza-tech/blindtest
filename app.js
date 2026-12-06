@@ -12,7 +12,7 @@ function client(){if(!configured())throw Error('Configuration manquante. Recharg
 function toast(m,error=false){const n=document.createElement('div');n.className='toast'+(error?' error':'');n.textContent=m;document.body.append(n);setTimeout(()=>n.remove(),3300)}
 function pinGate(title,proceed){shell(`<div style="max-width:420px;margin:70px auto"><h1 style="font-size:34px">${esc(title)}</h1><section class="card"><div class="field"><label>Code PIN</label><input id="accessPin" type="password" inputmode="numeric" maxlength="4"></div><button class="button full" id="unlock">Continuer</button></section></div>`);const unlock=()=>{const pin=$('#accessPin').value;if(pin==='1973'){state.adminPin=pin;proceed()}else toast('Code PIN incorrect.',true)};$('#unlock').onclick=unlock;$('#accessPin').onkeydown=e=>{if(e.key==='Enter')unlock()};$('#accessPin').focus()}
 function shell(content){const brand=state.role==='player'?`<div class="brand"><img class="brandmark" src="${location.origin+siteBasePath()}assets/sds-buzzer-logo.svg" alt=""><span>Blind Test</span></div>`:`<a class="brand" href="${location.origin+siteBasePath()}" aria-label="Retour à l’accueil"><img class="brandmark" src="${location.origin+siteBasePath()}assets/sds-buzzer-logo.svg" alt=""><span>Blind Test</span></a>`;app.innerHTML=`<div class="app-shell"><header class="topbar">${brand}${state.role&&state.role!=='player'?`<a class="button secondary small home-link" href="${location.origin+siteBasePath()}">Accueil</a>`:''}</header>${content}</div>`}
-function siteBasePath(){return location.pathname.replace(/(?:joueur|arbitre|animation|administrateur)\/?$/,'').replace(/(?<!\/)$/, '/')}
+function siteBasePath(){return location.pathname.replace(/(?:joueur|animation|administrateur)\/?$/,'').replace(/(?<!\/)$/, '/')}
 function roleHref(role){return location.origin+siteBasePath()+role+'/'}
 function home(){state.role=null;shell(`<h1>Blind Test</h1><div class="grid cards role-grid"><a class="button role-link" href="${roleHref('animation')}">Animation / arbitre</a><a class="button secondary role-link" href="${roleHref('joueur')}">Joueur</a><a class="button secondary role-link" href="${roleHref('administrateur')}">Réglages</a></div>`);}
 async function adminPage(){
@@ -273,8 +273,7 @@ function playerView(){
   });
 }
 async function boot(){
-  const q=new URLSearchParams(location.search),pathRole=location.pathname.split('/').filter(Boolean).at(-1),roleMap={joueur:'player',arbitre:'ref',animation:'ref',administrateur:'admin'},role=roleMap[pathRole]||q.get('role'),code=(q.get('code')||'').toUpperCase();
-  if(pathRole==='arbitre'){history.replaceState({},'',roleHref('animation'));await animationPage();return}
+  const q=new URLSearchParams(location.search),pathRole=location.pathname.split('/').filter(Boolean).at(-1),roleMap={joueur:'player',animation:'ref',administrateur:'admin'},role=roleMap[pathRole]||q.get('role'),code=(q.get('code')||'').toUpperCase();
   if(role==='player'){
     if(code&&configured()){
       try{const playerToken=localStorage.getItem(`sds_player_${code}`);if(playerToken){const found=await rpc('sds_get_room',{p_code:code});if(!found)throw Error('Salle introuvable.');state.room={code,...found};state.role='player';const me=await rpc('sds_resume_player',{p_code:code,p_player_token:playerToken});state.player={id:me.player_id,token:playerToken,nickname:me.nickname,team:me.team};await subscribe();return}}
